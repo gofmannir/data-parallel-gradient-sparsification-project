@@ -1,0 +1,40 @@
+# Dev config — approach-(B) data-collection PoC on FashionMNIST/MLP.
+# Runs a DENSE donor training run and logs per-coordinate gradient features
+# for a fixed sampled coordinate set, so we can compute forward-looking
+# "drift ratio" redundancy labels offline (see src/labels.py).
+
+run_name: dev_fashionmnist_mlp
+seed: 0
+device: auto          # auto -> mps if available, else cpu
+
+model: mlp            # mlp | resnet18
+dataset: fashionmnist # fashionmnist | cifar10
+data_dir: data/datasets
+batch_size: 128
+num_workers_sim: 4    # N simulated data-parallel workers (micro-batch split)
+
+optimizer:
+  name: adam
+  lr: 0.001
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+
+epochs: 5
+max_steps: 2000       # null for full epochs; PoC-scale donor run
+eval_every: 500
+log_every: 1          # log features every N optimizer steps
+
+coords:
+  sample_size: 2000   # fixed sampled coordinates, logged every log_every step
+  sample_seed: 0
+
+features:
+  ewma_beta: 0.9
+  per_worker: true
+
+logging:
+  out_dir: data/runs/dev_fashionmnist_mlp
+  shard_rows: 100000  # parquet rows per shard
+
+label:
+  window: 20          # W future logged steps for the drift-ratio label

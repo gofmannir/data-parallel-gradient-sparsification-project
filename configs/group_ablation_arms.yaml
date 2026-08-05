@@ -1,0 +1,79 @@
+# Group-ablation experiment arms (GROUP_ABLATION_PLAN.md; E1/E2/E3/E6 = batch1, E5' = batch2).
+# Each arm carries its FULL src.masked_train CLI args (the runner adds only --out).
+# Conventions: ResNet-18/CIFAR-10, 4 non-IID workers (Dirichlet 0.3), Adam 1e-3,
+# 10k steps, eval every 500, seed 0, --per-class-eval on all classification arms (E6).
+#
+# BEFORE batch1's static arms: python scripts/build_static_masks.py --steps 1000 --frac 0.25
+# BEFORE batch2's LM cluster arms (optional): python scripts/collect_lm_features.py  (E8)
+
+batches:
+  batch1:
+    # -- baseline ------------------------------------------------------------
+    - name: base
+      args: "--model resnet18 --dataset cifar10 --mode baseline --steps 10000 --eval-every 500 --per-class-eval"
+    # -- E1: silence each k-means cluster (shared mask, prev-step aggregate) --
+    - name: gd_c0
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind cluster --group 0 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: gd_c1
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind cluster --group 1 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: gd_c2
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind cluster --group 2 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: gd_c3
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind cluster --group 3 --steps 10000 --eval-every 500 --per-class-eval"
+    # -- shared-random count-matched controls ---------------------------------
+    # NOTE: cluster arms' REALIZED drop rates may drift from population shares
+    # (centroids fit per-worker, applied to the aggregate). Rule: if a cluster arm's
+    # measured avg_drop is >5pts from its nearest control below, add a rand arm at
+    # the realized rate before drawing conclusions.
+    - name: rand1
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind random --q-frac 0.01 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: rand20
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind random --q-frac 0.20 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: rand25
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind random --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: rand37
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind random --q-frac 0.37 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: rand75
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind random --q-frac 0.75 --steps 10000 --eval-every 500 --per-class-eval"
+    # -- E2: top-quantile ablation + replacement (ranked by prev-step |agg|) --
+    - name: q_droptop1
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind quantile --q-action drop_top --q-frac 0.01 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: q_droptop25
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind quantile --q-action drop_top --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: q_keeptop25
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind quantile --q-action keep_top --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: q_keepband_skip01
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind quantile --q-action keep_band --q-skip 0.01 --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: q_keepband_skip25
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind quantile --q-action keep_band --q-skip 0.25 --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    # -- E3: static offline masks (run build_static_masks.py first) -----------
+    - name: st_dormant25
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind static --mask-file masks/static_dormant_q25.npz --steps 10000 --eval-every 500 --per-class-eval"
+    - name: st_active25
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind static --mask-file masks/static_active_q25.npz --steps 10000 --eval-every 500 --per-class-eval"
+    - name: st_random25
+      args: "--model resnet18 --dataset cifar10 --mode group_drop --group-kind static --mask-file masks/static_random_q25.npz --steps 10000 --eval-every 500 --per-class-eval"
+
+  # E5': generalization -- architecture (VGG), dataset (CIFAR-100), TASK (TinyGPT LM).
+  # Quantile arms are self-defining per run (no prior-transfer issue). Review batch1
+  # first; swap/extend the two ablation arms per setting if batch1 crowns different
+  # decisive arms.
+  batch2:
+    - name: vgg_base
+      args: "--model vgg11 --dataset cifar10 --mode baseline --steps 10000 --eval-every 500 --per-class-eval"
+    - name: vgg_keeptop25
+      args: "--model vgg11 --dataset cifar10 --mode group_drop --group-kind quantile --q-action keep_top --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: vgg_keepband25
+      args: "--model vgg11 --dataset cifar10 --mode group_drop --group-kind quantile --q-action keep_band --q-skip 0.25 --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: c100_base
+      args: "--model resnet18 --dataset cifar100 --mode baseline --steps 10000 --eval-every 500 --per-class-eval"
+    - name: c100_keeptop25
+      args: "--model resnet18 --dataset cifar100 --mode group_drop --group-kind quantile --q-action keep_top --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: c100_keepband25
+      args: "--model resnet18 --dataset cifar100 --mode group_drop --group-kind quantile --q-action keep_band --q-skip 0.25 --q-frac 0.25 --steps 10000 --eval-every 500 --per-class-eval"
+    - name: lm_base
+      args: "--model tinygpt --dataset shakespeare --mode baseline --steps 10000 --eval-every 500"
+    - name: lm_keeptop25
+      args: "--model tinygpt --dataset shakespeare --mode group_drop --group-kind quantile --q-action keep_top --q-frac 0.25 --steps 10000 --eval-every 500"
+    - name: lm_keepband25
+      args: "--model tinygpt --dataset shakespeare --mode group_drop --group-kind quantile --q-action keep_band --q-skip 0.25 --q-frac 0.25 --steps 10000 --eval-every 500"

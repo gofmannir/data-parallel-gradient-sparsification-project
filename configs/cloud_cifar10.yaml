@@ -1,0 +1,46 @@
+# Cloud collection — real ResNet-18 / CIFAR-10 training, non-IID workers.
+# Runs on the GCE T4 VM (device auto -> cuda). Per-sample teacher OFF for run #1
+# (per-sample grads on 11.2M params are heavy; add later via microbatching).
+
+run_name: cloud_cifar10_resnet18
+seed: 0
+device: auto
+
+model: resnet18
+dataset: cifar10
+data_dir: data/datasets
+batch_size: 128
+num_workers_sim: 4
+
+noniid:
+  enabled: true
+  alpha: 0.3
+
+optimizer:
+  name: adam
+  lr: 0.001
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+
+epochs: 50
+max_steps: 4000
+eval_every: 1000
+log_every: 5
+
+coords:
+  sample_size: 4000     # absolute # of sampled coords (long format: x4 workers x steps/5)
+  sample_seed: 0
+
+features:
+  ewma_beta: 0.9
+
+per_sample:
+  enabled: false
+  every: 25
+
+logging:
+  out_dir: data/runs/cloud_cifar10_resnet18
+  shard_rows: 200000
+
+label:
+  window: 20

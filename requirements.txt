@@ -1,0 +1,10 @@
+# Group-ablation experiment suite. Torch/vision pinned to a floor, not exact builds,
+# so the execution infra can use its CUDA-matched wheels.
+torch>=2.4
+torchvision>=0.19
+numpy>=1.26
+pandas>=2.1
+pyarrow>=15
+scikit-learn>=1.4
+matplotlib>=3.8
+PyYAML>=6.0

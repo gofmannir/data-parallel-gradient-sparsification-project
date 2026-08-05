@@ -1,0 +1,45 @@
+# Enhanced collection config — non-IID workers + per-worker-local features
+# + per-sample Fisher teacher. Long format: rows = step x coord x worker.
+
+run_name: enh_fashionmnist_mlp
+seed: 0
+device: auto
+
+model: mlp
+dataset: fashionmnist
+data_dir: data/datasets
+batch_size: 128
+num_workers_sim: 4
+
+noniid:
+  enabled: true
+  alpha: 0.3            # Dirichlet concentration; lower = more skewed (non-IID)
+
+optimizer:
+  name: adam
+  lr: 0.001
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+
+epochs: 5
+max_steps: 800         # PoC-scale enhanced run
+eval_every: 400
+log_every: 1
+
+coords:
+  sample_size: 1500    # 0/null/"all" -> log every coordinate
+  sample_seed: 0
+
+features:
+  ewma_beta: 0.9
+
+per_sample:            # approach-A Fisher teacher (expensive compute, cheap storage)
+  enabled: true
+  every: 25            # compute on logged steps that are multiples of this
+
+logging:
+  out_dir: data/runs/enh_fashionmnist_mlp
+  shard_rows: 200000
+
+label:
+  window: 20

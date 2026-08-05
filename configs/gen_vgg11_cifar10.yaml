@@ -1,0 +1,22 @@
+# Generous cloud collection — VGG-11 (with BN) / CIFAR-10, non-IID. Raw data only (no labels).
+# Same recipe as gen_smallcnn_cifar10 / gen_resnet18_cifar10 so it slots into the transfer
+# matrix; only the model differs (no skip connections vs ResNet-18).
+run_name: gen_vgg11_cifar10
+seed: 0
+device: auto
+model: vgg11
+dataset: cifar10
+data_dir: data/datasets
+batch_size: 128
+num_workers_sim: 4
+noniid: {enabled: true, alpha: 0.3}
+optimizer: {name: adam, lr: 0.001, betas: [0.9, 0.999], eps: 1.0e-8}
+epochs: 100
+max_steps: 30000
+eval_every: 2000
+log_every: 4
+coords: {sample_size: 16000, sample_seed: 0}   # balanced: 16k coords x 30k steps (~16GB/run)
+features: {ewma_beta: 0.9}
+per_sample: {enabled: false, every: 25}
+logging: {out_dir: data/runs/gen_vgg11_cifar10, shard_rows: 1000000}
+label: {window: 20}
